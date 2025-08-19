@@ -1,0 +1,27 @@
+version: "3.8"
+services:
+  spark-job:
+    image: apache/spark:3.5.1-scala2.12-java17-python3-ubuntu
+    container_name: spark-job
+    working_dir: /opt/app
+    volumes:
+      - ./:/opt/app
+    environment:
+      - SPARK_OPTS="--driver-java-options=-Xss4M"
+    command: >
+      bash -lc "
+      mkdir -p /opt/spark/jars &&
+      wget -O /opt/spark/jars/spark-sql-kafka-0-10_2.12-3.5.1.jar https://repo1.maven.org/maven2/org/apache/spark/spark-sql-kafka-0-10_2.12/3.5.1/spark-sql-kafka-0-10_2.12-3.5.1.jar &&
+      wget -O /opt/spark/jars/kafka-clients-3.5.1.jar https://repo1.maven.org/maven2/org/apache/kafka/kafka-clients/3.5.1/kafka-clients-3.5.1.jar &&
+      wget -O /opt/spark/jars/spark-token-provider-kafka-0-10_2.12-3.5.1.jar https://repo1.maven.org/maven2/org/apache/spark/spark-token-provider-kafka-0-10_2.12/3.5.1/spark-token-provider-kafka-0-10_2.12-3.5.1.jar &&
+      wget -O /opt/spark/jars/commons-pool2-2.11.1.jar https://repo1.maven.org/maven2/org/apache/commons/commons-pool2/2.11.1/commons-pool2-2.11.1.jar &&
+      /opt/spark/bin/spark-submit --master local[2]
+      --jars /opt/spark/jars/spark-sql-kafka-0-10_2.12-3.5.1.jar,/opt/spark/jars/kafka-clients-3.5.1.jar,/opt/spark/jars/spark-token-provider-kafka-0-10_2.12-3.5.1.jar,/opt/spark/jars/commons-pool2-2.11.1.jar
+      /opt/app/streaming_app/spark_job.py
+      --bootstrap-servers broker:29092
+      --input-topic sensor-input
+      --output-topic sensor-output"
+networks:
+  default:
+    external: true
+    name: fp-de-home-assignment_default
